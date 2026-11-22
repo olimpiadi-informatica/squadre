@@ -213,18 +213,58 @@ function SendEmailButton({
   sendingClosed?: boolean;
 }) {
   const router = useRouter();
+  const modalRef = useRef<HTMLDialogElement>(null);
+  const [isSending, setIsSending] = useState(false);
   const latest = group.emails[0];
   const disabled = sendingClosed || group.pendingCount === 0 || latest?.status === "sending";
 
   async function handleSend() {
-    await sendPenalizationEmail(editionId, roundId, group.instituteId);
-    router.refresh();
+    setIsSending(true);
+    try {
+      await sendPenalizationEmail(editionId, roundId, group.instituteId);
+      router.refresh();
+    } finally {
+      setIsSending(false);
+      modalRef.current?.close();
+    }
   }
 
   return (
-    <Button className="btn-primary btn-xs" onClick={handleSend} disabled={disabled}>
-      {group.emails.length > 0 ? "Invia nuove" : "Invia"}
-    </Button>
+    <>
+      <Button
+        className="btn-primary btn-xs"
+        onClick={() => modalRef.current?.showModal()}
+        disabled={disabled}>
+        {group.emails.length > 0 ? "Invia nuove" : "Invia"}
+      </Button>
+      <Modal ref={modalRef} title="Invia email penalizzazioni">
+        {isSending ? (
+          <p className="font-semibold">Invio in corso, non chiudere questa pagina</p>
+        ) : (
+          <>
+            <p>
+              Stai per inviare {pluralize(group.pendingCount, "penalizzazione", "penalizzazioni")} a{" "}
+              <strong>{group.instituteName}</strong>
+              {group.address && (
+                <>
+                  {" "}
+                  all'indirizzo <strong>{group.address}</strong>
+                </>
+              )}
+              .
+            </p>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <Button className="btn-primary" onClick={() => modalRef.current?.close()}>
+                Annulla
+              </Button>
+              <Button onClick={handleSend} className="btn-error">
+                Conferma
+              </Button>
+            </div>
+          </>
+        )}
+      </Modal>
+    </>
   );
 }
 

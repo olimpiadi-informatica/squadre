@@ -13,6 +13,7 @@ import { Table } from "~/components/table";
 import type { RoundPenalization } from "~/lib/penalization";
 
 import { reviewAppeal } from "./actions";
+import { PenalizationDeleteButton } from "./penalization-delete-button";
 import { PenalizationModalButton } from "./penalization-modal-button";
 
 const levelLabel = {
@@ -203,6 +204,13 @@ function PenalizationRow({
             appealAllowed: item.appealAllowed,
             description: item.description,
           }}
+        />
+        <PenalizationDeleteButton
+          editionId={editionId}
+          roundId={roundId}
+          penalizationId={item.id}
+          teams={item.teams}
+          sentAt={item.sentAt}
         />
       </div>
       <div>

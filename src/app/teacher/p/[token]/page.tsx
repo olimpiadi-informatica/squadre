@@ -48,6 +48,7 @@ export default async function TeacherPenalizationPage({ params }: PageProps<"/te
                 <th>Squadra</th>
                 <th>Livello</th>
                 <th>Tipo</th>
+                <th>Descrizione</th>
                 <th>Stato</th>
                 <th />
               </tr>
@@ -55,15 +56,18 @@ export default async function TeacherPenalizationPage({ params }: PageProps<"/te
             <tbody>
               {penalizations.map((item) => (
                 <tr key={item.id}>
-                  <td>{item.teams}</td>
+                  <td className="whitespace-nowrap">{item.teams}</td>
                   <td>
                     <span className={`badge badge-sm ${levelBadge[item.level]}`}>
                       {levelLabel[item.level]}
                     </span>
                   </td>
                   <td>
-                    <span className="badge badge-sm badge-outline">{typeLabel[item.type]}</span>
+                    <span className="badge badge-sm badge-outline text-nowrap">
+                      {typeLabel[item.type]}
+                    </span>
                   </td>
+                  <td className="min-w-64 whitespace-normal">{item.description}</td>
                   <td>{getPenalizationAppealStatus(item)}</td>
                   <td className="text-end">
                     <Link

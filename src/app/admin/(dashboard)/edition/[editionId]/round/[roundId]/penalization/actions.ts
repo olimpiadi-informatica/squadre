@@ -3,10 +3,12 @@
 import { revalidatePath } from "next/cache";
 
 import { verifyAdmin } from "~/lib/admin";
-import type { PenalizationLevel } from "~/lib/db/schema";
+import type { PenalizationLevel, PenalizationType } from "~/lib/db/schema";
 import { sendPenalizationAppealResultEmail } from "~/lib/email";
 import {
+  createPenalization,
   createProctoringPenalization,
+  deletePenalization,
   importRoundPlagiarismPenalization,
   importRoundProctoringPenalization,
   reviewPenalizationAppeal,
@@ -73,6 +75,47 @@ export async function createRoundProctoringPenalization(
   }
 
   await createProctoringPenalization(editionId, roundSlug, teamSlug, values);
+  await refreshViews();
+  revalidatePath("/", "layout");
+}
+
+export async function createRoundPenalization(
+  editionId: string,
+  roundSlug: string,
+  teamSlug: string,
+  values: {
+    type: PenalizationType;
+    level: PenalizationLevel;
+    appealAllowed: boolean;
+    description: string;
+  },
+) {
+  await verifyAdmin();
+
+  const round = await getRoundAdmin(editionId, roundSlug);
+  if (!round) {
+    throw new Error("Round non trovato.");
+  }
+
+  const { type, ...penalizationValues } = values;
+  await createPenalization(editionId, roundSlug, teamSlug, type, penalizationValues);
+  await refreshViews();
+  revalidatePath("/", "layout");
+}
+
+export async function deleteRoundPenalization(
+  editionId: string,
+  roundSlug: string,
+  penalizationId: number,
+) {
+  await verifyAdmin();
+
+  const round = await getRoundAdmin(editionId, roundSlug);
+  if (!round) {
+    throw new Error("Round non trovato.");
+  }
+
+  await deletePenalization(round.id, penalizationId);
   await refreshViews();
   revalidatePath("/", "layout");
 }

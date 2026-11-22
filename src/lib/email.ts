@@ -327,16 +327,14 @@ type SendMailOptions = {
   to: string;
   subject: string;
   html: string;
-  cc?: string | string[];
 };
 
-async function sendMail({ to, subject, html, cc }: SendMailOptions) {
+async function sendMail({ to, subject, html }: SendMailOptions) {
   const transporter = createTransporter();
 
   const messageInfo = await transporter.sendMail({
     from: process.env.MAIL_FROM,
     to,
-    cc,
     subject,
     html,
   });
@@ -483,7 +481,7 @@ export async function sendInstitutePenalizationEmail(
 
   // Get institute info
   const [instituteRow] = await db
-    .select({ name: institute.name, email: institute.email, schoolEmail: institute.schoolEmail })
+    .select({ name: institute.name, email: institute.email })
     .from(institute)
     .where(eq(institute.id, instituteId));
   if (!instituteRow) throw new Error(`Institute ${instituteId} not found`);
@@ -542,12 +540,6 @@ export async function sendInstitutePenalizationEmail(
 
     await sendMail({
       to: address,
-      cc: [
-        "ois@aldini.istruzioneer.it",
-        ...(instituteRow.schoolEmail && penalizationsData.some((item) => item.level === "red")
-          ? [instituteRow.schoolEmail]
-          : []),
-      ],
       subject: `Penalizzazioni OIS ${roundRecord.title}`,
       html,
     });
@@ -624,7 +616,6 @@ export async function sendPenalizationAppealResultEmail(
     .select({
       instituteId: institute.id,
       address: institute.email,
-      schoolEmail: institute.schoolEmail,
       coach: min(team.coach),
       teams: sql<string>`STRING_AGG(${team.slug}, ', ' ORDER BY ${team.slug})`,
       token: institutePenalization.token,
@@ -642,7 +633,7 @@ export async function sendPenalizationAppealResultEmail(
       ),
     )
     .where(and(eq(penalization.id, penalizationId), eq(teamRound.roundId, roundRecord.id)))
-    .groupBy(institute.id, institute.email, institute.schoolEmail, institutePenalization.token);
+    .groupBy(institute.id, institute.email, institutePenalization.token);
 
   if (recipients.length === 0) throw new Error("Nessun destinatario trovato per il ricorso.");
 
@@ -670,7 +661,6 @@ export async function sendPenalizationAppealResultEmail(
     try {
       await sendMail({
         to: recipient.address,
-        cc: !approved && recipient.schoolEmail ? recipient.schoolEmail : undefined,
         subject: `Esito ricorso OIS ${roundRecord.title}`,
         html,
       });

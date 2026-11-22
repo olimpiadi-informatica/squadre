@@ -18,6 +18,7 @@ import {
   penalization,
   penalizationFrame,
   penalizationLevelValues,
+  penalizationTypeValues,
   round,
   screenshot,
   submission,
@@ -100,6 +101,33 @@ export function listRoundPenalization(
       round.editionId,
     )
     .orderBy((t) => [t.instituteName, t.instituteCity, t.type, t.teams]);
+}
+
+export type RoundTeamOption = {
+  slug: string;
+  name: string;
+  instituteName: string;
+  instituteCity: string;
+};
+
+/** Squadre che hanno partecipato al round, per la creazione manuale di penalizzazioni. */
+export function listRoundTeamsForPenalization(
+  editionId: string,
+  roundSlug: string,
+): Promise<RoundTeamOption[]> {
+  return db
+    .select({
+      slug: team.slug,
+      name: team.name,
+      instituteName: institute.name,
+      instituteCity: institute.city,
+    })
+    .from(teamRound)
+    .innerJoin(team, eq(team.id, teamRound.teamId))
+    .innerJoin(institute, eq(institute.id, team.instituteId))
+    .innerJoin(round, eq(round.id, teamRound.roundId))
+    .where(and(eq(round.editionId, editionId), eq(round.slug, roundSlug)))
+    .orderBy(institute.name, institute.city, team.name);
 }
 
 export type RoundPenalizationDetail = {
@@ -540,14 +568,22 @@ function normalizePenalizationValues({ level, appealAllowed, description }: Pena
   };
 }
 
-/** Crea una penalizzazione di proctoring manuale per una singola squadra. */
-export async function createProctoringPenalization(
+/**
+ * Crea una penalizzazione manuale per una singola squadra. Per il proctoring
+ * vale la regola di una sola penalizzazione attiva per squadra.
+ */
+export async function createPenalization(
   editionId: string,
   roundSlug: string,
   teamSlug: string,
+  type: PenalizationType,
   values: PenalizationValues,
 ) {
+  if (!penalizationTypeValues.includes(type)) {
+    throw new Error("Tipo di penalizzazione non valido.");
+  }
   const normalized = normalizePenalizationValues(values);
+  const appealAllowed = normalized.appealAllowed && yellowAppealPolicy[type];
 
   await db.transaction(async (tx) => {
     const [target] = await tx
@@ -562,26 +598,29 @@ export async function createProctoringPenalization(
       throw new Error(`Squadra ${teamSlug} non trovata nel round.`);
     }
 
-    const [existing] = await tx
-      .select({ id: penalization.id })
-      .from(penalization)
-      .innerJoin(teamRoundPenalization, eq(teamRoundPenalization.penalizationId, penalization.id))
-      .where(
-        and(
-          eq(teamRoundPenalization.teamRoundId, target.teamRoundId),
-          eq(penalization.type, "proctoring"),
-        ),
-      )
-      .limit(1);
-    if (existing) {
-      throw new Error("Esiste già una penalizzazione di proctoring per questa squadra.");
+    if (type === "proctoring") {
+      const [existing] = await tx
+        .select({ id: penalization.id })
+        .from(penalization)
+        .innerJoin(teamRoundPenalization, eq(teamRoundPenalization.penalizationId, penalization.id))
+        .where(
+          and(
+            eq(teamRoundPenalization.teamRoundId, target.teamRoundId),
+            eq(penalization.type, "proctoring"),
+          ),
+        )
+        .limit(1);
+      if (existing) {
+        throw new Error("Esiste già una penalizzazione di proctoring per questa squadra.");
+      }
     }
 
     const [{ id }] = await tx
       .insert(penalization)
       .values({
         ...normalized,
-        type: "proctoring",
+        appealAllowed,
+        type,
         createdAt: new Date(),
       })
       .returning({ id: penalization.id });
@@ -591,6 +630,41 @@ export async function createProctoringPenalization(
       teamRoundId: target.teamRoundId,
     });
   });
+}
+
+/** Crea una penalizzazione di proctoring manuale per una singola squadra. */
+export function createProctoringPenalization(
+  editionId: string,
+  roundSlug: string,
+  teamSlug: string,
+  values: PenalizationValues,
+) {
+  return createPenalization(editionId, roundSlug, teamSlug, "proctoring", values);
+}
+
+/** Cancella una penalizzazione del round (e tutti i suoi collegamenti). */
+export async function deletePenalization(roundId: number, penalizationId: number) {
+  const [deleted] = await db
+    .delete(penalization)
+    .where(
+      and(
+        eq(penalization.id, penalizationId),
+        exists(
+          db
+            .select({ id: teamRoundPenalization.id })
+            .from(teamRoundPenalization)
+            .innerJoin(teamRound, eq(teamRound.id, teamRoundPenalization.teamRoundId))
+            .where(
+              and(
+                eq(teamRoundPenalization.penalizationId, penalization.id),
+                eq(teamRound.roundId, roundId),
+              ),
+            ),
+        ),
+      ),
+    )
+    .returning({ id: penalization.id });
+  if (!deleted) throw new Error("Penalizzazione non trovata.");
 }
 
 /** Aggiorna livello, appellabilità e descrizione di una penalizzazione del round. */

@@ -46,15 +46,16 @@ export default async function TeacherPenalizationDetailPage({
               isAppealOpen ? (
                 <div className="grid gap-3">
                   <p>
-                    Per fare ricorso è necessario aprire un ticket su{" "}
+                    Si può fare ricorso aprendo una richiesta di assistenza su{" "}
                     <a
                       className="link link-primary font-medium"
                       href="https://olimpiadi-scientifiche.it/help/tickets"
                       target="_blank"
                       rel="noreferrer">
                       https://olimpiadi-scientifiche.it/help/tickets
-                    </a>
-                    .
+                    </a>{" "}
+                    per le OIS, con argomento "ricorso sullo svolgimento di una gara", specificando
+                    lo username della squadra coinvolta e le motivazioni del ricorso. .
                   </p>
                   <div role="alert" className="alert alert-warning text-sm">
                     <TriangleAlert className="h-5 w-5 shrink-0" />

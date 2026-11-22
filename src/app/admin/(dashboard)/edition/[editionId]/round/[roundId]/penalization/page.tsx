@@ -5,9 +5,10 @@ import { Card, CardActions, CardBody } from "@olinfo/react-components";
 
 import { verifyAdmin } from "~/lib/admin";
 import { getEditionAdmin } from "~/lib/edition";
-import { listRoundPenalization } from "~/lib/penalization";
+import { listRoundPenalization, listRoundTeamsForPenalization } from "~/lib/penalization";
 import { getRoundAdmin } from "~/lib/round";
 
+import { PenalizationCreateButton } from "./penalization-create-button";
 import { PenalizationTable } from "./penalization-table";
 import { UploadPlagiarismButton } from "./upload-plagiarism-button";
 import { UploadProctoringButton } from "./upload-proctoring-button";
@@ -18,10 +19,11 @@ export default async function AdminRoundPenalizationPage({
   await verifyAdmin();
 
   const { editionId, roundId } = await params;
-  const [edition, round, penalization] = await Promise.all([
+  const [edition, round, penalization, teams] = await Promise.all([
     getEditionAdmin(editionId),
     getRoundAdmin(editionId, roundId),
     listRoundPenalization(editionId, roundId),
+    listRoundTeamsForPenalization(editionId, roundId),
   ]);
   if (!edition || !round) notFound();
 
@@ -62,6 +64,7 @@ export default async function AdminRoundPenalizationPage({
             </div>
 
             <CardActions>
+              <PenalizationCreateButton editionId={editionId} roundId={roundId} teams={teams} />
               <UploadPlagiarismButton editionId={editionId} roundId={roundId} />
               <UploadProctoringButton editionId={editionId} roundId={roundId} />
             </CardActions>
