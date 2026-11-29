@@ -56,7 +56,11 @@ export function EditionTable({
           itemMatch={itemMatch}
           header={TableHeaders}
           row={TableRow}
-          className="grid-cols-[auto_auto_1fr_1fr_3rem_3rem_repeat(var(--cols),5rem)_5rem]"
+          className={
+            rounds.length > 1
+              ? "grid-cols-[auto_auto_1fr_1fr_3rem_3rem_repeat(var(--cols),5rem)_5.5rem]"
+              : "grid-cols-[auto_auto_1fr_1fr_3rem_3rem_5.5rem]"
+          }
         />
       </div>
     </EditionContext.Provider>
