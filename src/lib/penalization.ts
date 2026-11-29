@@ -45,6 +45,8 @@ export function isPenalizationAppealable(level: PenalizationLevel, type: Penaliz
 export type RoundPenalization = {
   id: number;
   teams: string;
+  teamNames: string;
+  coaches: string;
   instituteId: string | null;
   instituteName: string | null;
   instituteCity: string | null;
@@ -68,6 +70,8 @@ export function listRoundPenalization(
     .select({
       id: penalization.id,
       teams: sql<string>`STRING_AGG(${team.slug}, ', ' ORDER BY ${team.slug})`,
+      teamNames: sql<string>`STRING_AGG(${team.name}, ', ' ORDER BY ${team.slug})`,
+      coaches: sql<string>`STRING_AGG(DISTINCT ${team.coach}, ', ' ORDER BY ${team.coach})`,
       instituteId: min(institute.id),
       instituteName: min(institute.name),
       instituteCity: min(institute.city),
@@ -250,6 +254,8 @@ export function listInstitutePenalizations(token: string): Promise<RoundPenaliza
     .select({
       id: penalization.id,
       teams: sql<string>`STRING_AGG(${team.slug}, ', ' ORDER BY ${team.slug})`,
+      teamNames: sql<string>`STRING_AGG(${team.name}, ', ' ORDER BY ${team.slug})`,
+      coaches: sql<string>`STRING_AGG(DISTINCT ${team.coach}, ', ' ORDER BY ${team.coach})`,
       instituteId: min(institute.id),
       instituteName: min(institute.name),
       instituteCity: min(institute.city),

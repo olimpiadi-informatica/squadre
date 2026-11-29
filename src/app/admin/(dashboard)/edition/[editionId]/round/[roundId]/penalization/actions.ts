@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 
 import { verifyAdmin } from "~/lib/admin";
 import type { PenalizationLevel, PenalizationType } from "~/lib/db/schema";
-import { sendPenalizationAppealResultEmail } from "~/lib/email";
 import {
   createPenalization,
   createProctoringPenalization,
@@ -138,12 +137,6 @@ export async function updateRoundPenalization(
   revalidatePath("/", "layout");
 }
 
-/**
- * TODO: rimuovere per riattivare la revisione dei ricorsi.
- * Stesso flag di `penalization-table.tsx`.
- */
-const APPEAL_REVIEW_DISABLED = true;
-
 export async function reviewAppeal(
   editionId: string,
   roundSlug: string,
@@ -151,14 +144,11 @@ export async function reviewAppeal(
   approved: boolean,
 ) {
   await verifyAdmin();
-  if (APPEAL_REVIEW_DISABLED) {
-    throw new Error("Gestione ricorsi temporaneamente disabilitata.");
-  }
+
   const round = await getRoundAdmin(editionId, roundSlug);
   if (!round) throw new Error(`Round ${roundSlug} not found`);
 
   await reviewPenalizationAppeal(round.id, penalizationId, approved);
   await refreshViews();
   revalidatePath("/", "layout");
-  await sendPenalizationAppealResultEmail(round, penalizationId, approved);
 }

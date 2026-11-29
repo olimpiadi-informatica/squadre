@@ -286,6 +286,7 @@ function PenalizationEmailRow({
       <div className="text-wrap break-words">
         {group.instituteName}, {group.instituteCity}
       </div>
+      <div className="text-wrap break-words">{group.coaches}</div>
       <div className="text-wrap break-words text-sm opacity-70">
         {group.address ?? <span className="italic opacity-50">-</span>}
       </div>
@@ -339,6 +340,7 @@ export function PenalizationEmailTable({
     (search: string, group: RoundPenalizationEmailGroup) =>
       group.instituteName.toLowerCase().includes(search) ||
       group.instituteCity.toLowerCase().includes(search) ||
+      group.coaches.toLowerCase().includes(search) ||
       (group.address?.toLowerCase().includes(search) ?? false) ||
       statusLabel[group.pendingCount > 0 ? "not-sent" : (group.emails[0]?.status ?? "not-sent")]
         .toLowerCase()
@@ -364,7 +366,7 @@ export function PenalizationEmailTable({
       itemMatch={itemMatch}
       header={TableHeaders}
       row={Row}
-      className="grid-cols-[repeat(5,auto)]"
+      className="grid-cols-[repeat(6,auto)]"
     />
   );
 }
@@ -373,6 +375,7 @@ function TableHeaders() {
   return (
     <>
       <div>Istituto</div>
+      <div>Docente</div>
       <div>Indirizzo email</div>
       <div title="Quante gialle e quante rosse">Penalizzazioni</div>
       <div title="Quante gialle e quante rosse da inviare">Da inviare</div>

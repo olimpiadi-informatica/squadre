@@ -4,11 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { verifyAdmin } from "~/lib/admin";
 import { sendInstitutePenalizationEmail } from "~/lib/email";
-import {
-  PENALIZATION_APPEAL_RESULT_EMAIL_TEMPLATE_ID,
-  PENALIZATION_EMAIL_TEMPLATE_ID,
-  upsertEmailTemplateContent,
-} from "~/lib/email-template";
+import { PENALIZATION_EMAIL_TEMPLATE_ID, upsertEmailTemplateContent } from "~/lib/email-template";
 import { getRoundAdmin } from "~/lib/round";
 import { refreshViews } from "~/lib/view";
 
@@ -39,16 +35,5 @@ export async function savePenalizationEmailTemplate(
   await verifyAdmin();
 
   await upsertEmailTemplateContent(PENALIZATION_EMAIL_TEMPLATE_ID, content);
-  revalidatePath(emailPath(editionId, roundSlug));
-}
-
-export async function savePenalizationAppealResultEmailTemplate(
-  editionId: string,
-  roundSlug: string,
-  content: string,
-) {
-  await verifyAdmin();
-
-  await upsertEmailTemplateContent(PENALIZATION_APPEAL_RESULT_EMAIL_TEMPLATE_ID, content);
   revalidatePath(emailPath(editionId, roundSlug));
 }

@@ -8,19 +8,11 @@ import { TemplateModal } from "~/components/email/template-modal";
 import { verifyAdmin } from "~/lib/admin";
 import { getEditionAdmin } from "~/lib/edition";
 import { listRoundPenalizationEmailGroups, type RoundEmailStatus } from "~/lib/email";
-import {
-  getEmailTemplateContent,
-  PENALIZATION_APPEAL_RESULT_EMAIL_TEMPLATE_ID,
-  PENALIZATION_EMAIL_TEMPLATE_ID,
-} from "~/lib/email-template";
+import { getEmailTemplateContent, PENALIZATION_EMAIL_TEMPLATE_ID } from "~/lib/email-template";
 import { getRoundAdmin } from "~/lib/round";
 import { isPenalizationEmailClosed } from "~/lib/round-config";
 
-import {
-  savePenalizationAppealResultEmailTemplate,
-  savePenalizationEmailTemplate,
-  sendPenalizationEmail,
-} from "./actions";
+import { savePenalizationEmailTemplate, sendPenalizationEmail } from "./actions";
 import { PenalizationEmailTable } from "./penalization-email-table";
 
 export default async function AdminPenalizationEmailPage({
@@ -29,12 +21,11 @@ export default async function AdminPenalizationEmailPage({
   await verifyAdmin();
 
   const { editionId, roundId } = await params;
-  const [edition, round, groups, template, appealResultTemplate] = await Promise.all([
+  const [edition, round, groups, template] = await Promise.all([
     getEditionAdmin(editionId),
     getRoundAdmin(editionId, roundId),
     listRoundPenalizationEmailGroups(editionId, roundId),
     getEmailTemplateContent(PENALIZATION_EMAIL_TEMPLATE_ID),
-    getEmailTemplateContent(PENALIZATION_APPEAL_RESULT_EMAIL_TEMPLATE_ID),
   ]);
   if (!edition || !round) notFound();
   const sendingClosed = isPenalizationEmailClosed(round.endsAt);
@@ -47,11 +38,6 @@ export default async function AdminPenalizationEmailPage({
   async function onSaveTemplate(content: string) {
     "use server";
     await savePenalizationEmailTemplate(editionId, roundId, content);
-  }
-
-  async function onSaveAppealResultTemplate(content: string) {
-    "use server";
-    await savePenalizationAppealResultEmailTemplate(editionId, roundId, content);
   }
 
   const statuses = groups.map((group) => ({
@@ -103,12 +89,6 @@ export default async function AdminPenalizationEmailPage({
                 buttonLabel="Modifica template penalizzazioni"
                 content={template ?? ""}
                 onSave={onSaveTemplate}
-              />
-              <TemplateModal
-                label="Template esito ricorso"
-                buttonLabel="Modifica template esito ricorso"
-                content={appealResultTemplate ?? ""}
-                onSave={onSaveAppealResultTemplate}
               />
             </CardActions>
           </CardBody>

@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "./db";
 import type { PenalizationLevel } from "./db/schema";
-import { round, task, team, teamTaskScore } from "./db/schema";
+import { round, task, team, teamRound, teamTaskScore } from "./db/schema";
 import { getTeamRoundInternetChecks } from "./internet-check";
 import { listRoundRecordings, type RecordingPenalization } from "./screenshot";
 
@@ -31,6 +31,7 @@ export type ProctoringRecordingStats = {
 export type ProctoringTeamRow = {
   teamSlug: string;
   teamName: string;
+  coach: string;
   instituteName: string;
   instituteCity: string;
   numPc: number;
@@ -67,6 +68,23 @@ async function getRoundTeamScores(
 }
 
 /**
+ * Docente referente di ogni squadra iscritta al round, indicizzato per slug.
+ */
+async function getRoundTeamCoaches(
+  editionId: string,
+  roundSlug: string,
+): Promise<Map<string, string>> {
+  const rows = await db
+    .select({ teamSlug: team.slug, coach: team.coach })
+    .from(teamRound)
+    .innerJoin(team, eq(team.id, teamRound.teamId))
+    .innerJoin(round, eq(round.id, teamRound.roundId))
+    .where(and(eq(round.editionId, editionId), eq(round.slug, roundSlug)));
+
+  return new Map(rows.map((row) => [row.teamSlug, row.coach]));
+}
+
+/**
  * Solo le penalizzazioni di tipo proctoring riguardano questa pagina; le altre
  * (plagio, AI, ...) non vengono mostrate. Un rosso prevale su un giallo.
  */
@@ -84,10 +102,11 @@ export async function listRoundProctoring(
   editionId: string,
   roundSlug: string,
 ): Promise<ProctoringTeamRow[]> {
-  const [internetTeams, recordingTeams, scores] = await Promise.all([
+  const [internetTeams, recordingTeams, scores, coaches] = await Promise.all([
     getTeamRoundInternetChecks(editionId, roundSlug),
     listRoundRecordings(editionId, roundSlug),
     getRoundTeamScores(editionId, roundSlug),
+    getRoundTeamCoaches(editionId, roundSlug),
   ]);
 
   const rows = new Map<string, ProctoringTeamRow>();
@@ -96,6 +115,7 @@ export async function listRoundProctoring(
     rows.set(team.teamSlug, {
       teamSlug: team.teamSlug,
       teamName: team.teamName,
+      coach: coaches.get(team.teamSlug) ?? "",
       instituteName: team.instituteName,
       instituteCity: team.instituteCity,
       numPc: team.numSessions,
@@ -134,6 +154,7 @@ export async function listRoundProctoring(
       rows.set(team.teamSlug, {
         teamSlug: team.teamSlug,
         teamName: team.teamName,
+        coach: coaches.get(team.teamSlug) ?? "",
         instituteName: team.instituteName,
         instituteCity: team.instituteCity,
         numPc: team.numPc,

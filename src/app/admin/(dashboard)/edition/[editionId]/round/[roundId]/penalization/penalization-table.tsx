@@ -33,22 +33,14 @@ const typeLabel = {
   other: "Codice d'onore",
 } as const;
 
-/**
- * TODO: riattivare la revisione dei ricorsi.
- * Disabilitata temporaneamente: i pulsanti restano visibili ma non cliccabili.
- */
-const APPEAL_REVIEW_DISABLED = true;
-
 function AppealReviewButtons({
   editionId,
   roundSlug,
   item,
-  isEmailSent,
 }: {
   editionId: string;
   roundSlug: string;
   item: RoundPenalization;
-  isEmailSent: boolean;
 }) {
   const router = useRouter();
   const modalRef = useRef<HTMLDialogElement>(null);
@@ -78,10 +70,6 @@ function AppealReviewButtons({
 
   const isApproved = item.appealApproved === true;
   const isRejected = item.appealApproved === false;
-  const blocked = APPEAL_REVIEW_DISABLED || !isEmailSent;
-  const blockedReason = APPEAL_REVIEW_DISABLED
-    ? "Gestione ricorsi temporaneamente disabilitata"
-    : "Email non inviata all'istituto";
 
   return (
     <>
@@ -89,46 +77,38 @@ function AppealReviewButtons({
         <button
           type="button"
           onClick={() => !isApproved && openConfirm(true)}
-          disabled={blocked || pending}
+          disabled={pending}
           className={clsx(
             "size-6 rounded flex items-center justify-center border transition-all",
-            blocked
-              ? "border-success/30 text-success/40 cursor-not-allowed opacity-40"
-              : isApproved
-                ? "bg-success border-success text-white cursor-default shadow-sm ring-2 ring-success/30"
-                : "border-success text-success hover:bg-success hover:text-white cursor-pointer",
+            isApproved
+              ? "bg-success border-success text-white cursor-default shadow-sm ring-2 ring-success/30"
+              : "border-success text-success hover:bg-success hover:text-white cursor-pointer",
           )}
           title={
-            blocked
-              ? blockedReason
-              : isApproved
-                ? "Ricorso approvato"
-                : isRejected
-                  ? "Modifica esito: Approva ricorso"
-                  : "Approva ricorso"
+            isApproved
+              ? "Ricorso approvato"
+              : isRejected
+                ? "Modifica esito: Approva ricorso"
+                : "Approva ricorso"
           }>
           <Check className="size-4" strokeWidth={2.5} />
         </button>
         <button
           type="button"
           onClick={() => !isRejected && openConfirm(false)}
-          disabled={blocked || pending}
+          disabled={pending}
           className={clsx(
             "size-6 rounded flex items-center justify-center border transition-all",
-            blocked
-              ? "border-error/30 text-error/40 cursor-not-allowed opacity-40"
-              : isRejected
-                ? "bg-error border-error text-white cursor-default shadow-sm ring-2 ring-error/30"
-                : "border-error text-error hover:bg-error hover:text-white cursor-pointer",
+            isRejected
+              ? "bg-error border-error text-white cursor-default shadow-sm ring-2 ring-error/30"
+              : "border-error text-error hover:bg-error hover:text-white cursor-pointer",
           )}
           title={
-            blocked
-              ? blockedReason
-              : isRejected
-                ? "Ricorso rigettato"
-                : isApproved
-                  ? "Modifica esito: Rigetta ricorso"
-                  : "Rigetta ricorso"
+            isRejected
+              ? "Ricorso rigettato"
+              : isApproved
+                ? "Modifica esito: Rigetta ricorso"
+                : "Rigetta ricorso"
           }>
           <X className="size-4" strokeWidth={2.5} />
         </button>
@@ -168,11 +148,11 @@ function PenalizationRow({
   editionId: string;
   roundId: string;
 }) {
-  const isEmailSent = item.sentAt !== null;
-
   return (
     <>
       <div>{item.teams}</div>
+      <div className="text-wrap break-words">{item.teamNames}</div>
+      <div className="text-wrap break-words">{item.coaches}</div>
       <div className="text-wrap break-words">
         {item.instituteName}, {item.instituteCity}
       </div>
@@ -214,12 +194,7 @@ function PenalizationRow({
         />
       </div>
       <div>
-        <AppealReviewButtons
-          editionId={editionId}
-          roundSlug={roundId}
-          item={item}
-          isEmailSent={isEmailSent}
-        />
+        <AppealReviewButtons editionId={editionId} roundSlug={roundId} item={item} />
       </div>
     </>
   );
@@ -237,6 +212,8 @@ export function PenalizationTable({
   const itemMatch = useCallback(
     (search: string, item: RoundPenalization) =>
       item.teams.toLowerCase().includes(search) ||
+      item.teamNames.toLowerCase().includes(search) ||
+      item.coaches.toLowerCase().includes(search) ||
       item.instituteName?.toLowerCase().includes(search) ||
       item.instituteCity?.toLowerCase().includes(search) ||
       item.description.toLowerCase().includes(search),
@@ -256,7 +233,7 @@ export function PenalizationTable({
       itemMatch={itemMatch}
       header={TableHeaders}
       row={Row}
-      className="grid-cols-[repeat(7,auto)]"
+      className="grid-cols-[repeat(9,auto)]"
     />
   );
 }
@@ -264,7 +241,9 @@ export function PenalizationTable({
 function TableHeaders() {
   return (
     <>
-      <div>Team</div>
+      <div>Username</div>
+      <div>Nome</div>
+      <div>Docente</div>
       <div>Istituto</div>
       <div>Livello</div>
       <div>Tipo</div>

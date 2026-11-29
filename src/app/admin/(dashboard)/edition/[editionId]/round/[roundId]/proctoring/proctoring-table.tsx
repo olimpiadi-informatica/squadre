@@ -44,6 +44,7 @@ function ProctoringRow({
     <>
       <div>{item.teamSlug}</div>
       <div className="text-wrap break-words">{item.teamName}</div>
+      <div className="text-wrap break-words">{item.coach}</div>
       <div className="text-wrap break-words">
         {item.instituteName}, {item.instituteCity}
       </div>
@@ -140,6 +141,7 @@ export function ProctoringTable({
     (search: string, item: ProctoringTeamRow) =>
       item.teamSlug.toLowerCase().includes(search) ||
       item.teamName.toLowerCase().includes(search) ||
+      item.coach.toLowerCase().includes(search) ||
       item.instituteName.toLowerCase().includes(search) ||
       item.instituteCity.toLowerCase().includes(search),
     [],
@@ -158,7 +160,7 @@ export function ProctoringTable({
       itemMatch={itemMatch}
       header={TableHeaders}
       row={Row}
-      className="grid-cols-[repeat(9,auto)]"
+      className="grid-cols-[repeat(10,auto)]"
     />
   );
 }
@@ -168,6 +170,7 @@ function TableHeaders() {
     <>
       <div className="min-w-20">Username</div>
       <div className="min-w-32">Nome</div>
+      <div className="min-w-32">Docente</div>
       <div className="min-w-48">Istituto</div>
       <div className="min-w-16">Punteggio</div>
       <div className="min-w-10">PC</div>

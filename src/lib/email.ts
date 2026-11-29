@@ -48,10 +48,8 @@ import type { EditionAdminItem } from "./edition";
 import {
   getEmailTemplateContent,
   PASSWORD_EMAIL_TEMPLATE_ID,
-  PENALIZATION_APPEAL_RESULT_EMAIL_TEMPLATE_ID,
   PENALIZATION_EMAIL_TEMPLATE_ID,
   renderPasswordEmail,
-  renderPenalizationAppealResultEmail,
   renderPenalizationEmail,
 } from "./email-template";
 import type { RoundAdminItem } from "./round";
@@ -89,6 +87,8 @@ export type RoundPenalizationEmailGroup = {
   instituteId: string;
   instituteName: string;
   instituteCity: string;
+  /** Docenti referenti delle squadre dell'istituto con penalizzazioni nel round. */
+  coaches: string;
   address: string | null;
   /** Penalizzazioni del round che riguardano l'istituto. */
   penalizationCount: number;
@@ -202,6 +202,7 @@ export async function listRoundPenalizationEmailGroups(
       instituteId: institute.id,
       instituteName: institute.name,
       instituteCity: institute.city,
+      coaches: sql<string>`STRING_AGG(DISTINCT ${team.coach}, ', ' ORDER BY ${team.coach})`,
       address: institute.email,
     })
     .from(penalization)
@@ -605,74 +606,6 @@ export async function getInstitutePenalizationEmailPreview(
     detailsUrl,
     template,
   );
-}
-
-export async function sendPenalizationAppealResultEmail(
-  roundRecord: RoundAdminItem,
-  penalizationId: number,
-  approved: boolean,
-) {
-  const recipients = await db
-    .select({
-      instituteId: institute.id,
-      address: institute.email,
-      coach: min(team.coach),
-      teams: sql<string>`STRING_AGG(${team.slug}, ', ' ORDER BY ${team.slug})`,
-      token: institutePenalization.token,
-    })
-    .from(penalization)
-    .innerJoin(teamRoundPenalization, eq(teamRoundPenalization.penalizationId, penalization.id))
-    .innerJoin(teamRound, eq(teamRound.id, teamRoundPenalization.teamRoundId))
-    .innerJoin(team, eq(team.id, teamRound.teamId))
-    .innerJoin(institute, eq(institute.id, team.instituteId))
-    .innerJoin(
-      institutePenalization,
-      and(
-        eq(institutePenalization.instituteId, institute.id),
-        eq(institutePenalization.roundId, roundRecord.id),
-      ),
-    )
-    .where(and(eq(penalization.id, penalizationId), eq(teamRound.roundId, roundRecord.id)))
-    .groupBy(institute.id, institute.email, institutePenalization.token);
-
-  if (recipients.length === 0) throw new Error("Nessun destinatario trovato per il ricorso.");
-
-  const template =
-    (await getEmailTemplateContent(PENALIZATION_APPEAL_RESULT_EMAIL_TEMPLATE_ID)) ?? "";
-
-  for (const recipient of recipients) {
-    if (!recipient.address) {
-      throw new Error(`L'istituto ${recipient.instituteId} non ha un indirizzo email.`);
-    }
-
-    const detailsUrl = `https://squadre-staging.olinfo.it/teacher/p/${encodeURIComponent(recipient.token)}`;
-    const html = await renderPenalizationAppealResultEmail(
-      recipient.coach ?? recipient.instituteId,
-      recipient.teams,
-      approved,
-      detailsUrl,
-      template,
-    );
-    const [emailRecord] = await db
-      .insert(emailTable)
-      .values({ address: recipient.address, status: "sending", html })
-      .returning({ id: emailTable.id });
-
-    try {
-      await sendMail({
-        to: recipient.address,
-        subject: `Esito ricorso OIS ${roundRecord.title}`,
-        html,
-      });
-      await db.update(emailTable).set({ status: "sent" }).where(eq(emailTable.id, emailRecord.id));
-    } catch (err) {
-      await db
-        .update(emailTable)
-        .set({ status: "sending-failed" })
-        .where(eq(emailTable.id, emailRecord.id));
-      throw err;
-    }
-  }
 }
 
 export async function getInstituteEmailHtml(emailId: number): Promise<string | null> {
